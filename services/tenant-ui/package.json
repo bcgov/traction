@@ -23,15 +23,15 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "config": "^5.0.1",
     "connect-history-api-fallback": "^2.0.0",
     "cors": "^2.8.6",
-    "eta": "^4.6.0",
+    "eta": "^4.6.1",
     "express": "^5.3.0",
     "express-validator": "^7.3.2",
-    "jose": "^6.2.18",
-    "nodemailer": "^10.6.1"
+    "jose": "^6.2.19",
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -39,19 +39,19 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
     "@types/ws": "^8.18.2",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
-    "@vitest/coverage-v8": "^5.1.1",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
