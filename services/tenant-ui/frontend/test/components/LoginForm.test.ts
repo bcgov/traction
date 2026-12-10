@@ -64,6 +64,7 @@ describe('LoginForm', async () => {
     const tokenStore = useTokenStore();
 
     await wrapper.find('form').trigger('submit.prevent');
+    await flushPromises();
 
     expect(tokenStore.login).toHaveBeenCalled();
     expect(tenantStore.getSelf).toHaveBeenCalled();
@@ -128,6 +129,31 @@ describe('LoginForm', async () => {
     await flushPromises();
 
     expect(toastSpy).toHaveBeenCalled();
+  });
+
+  test('getSelf finishes before the other tenant calls start', async () => {
+    await mockVuelidate();
+    const wrapper = mountLoginForm();
+    const tenantStore = useTenantStore();
+    let finishGetSelf = () => {};
+    tenantStore.getSelf = vi.fn(
+      () => new Promise<void>((resolve) => (finishGetSelf = resolve))
+    );
+    tenantStore.getTenantConfig = vi.fn().mockResolvedValue('success');
+    tenantStore.getIssuanceStatus = vi.fn().mockResolvedValue('success');
+
+    await wrapper.find('form').trigger('submit.prevent');
+    await flushPromises();
+
+    expect(tenantStore.getSelf).toHaveBeenCalled();
+    expect(tenantStore.getTenantConfig).not.toHaveBeenCalled();
+    expect(tenantStore.getIssuanceStatus).not.toHaveBeenCalled();
+
+    finishGetSelf();
+    await flushPromises();
+
+    expect(tenantStore.getTenantConfig).toHaveBeenCalled();
+    expect(tenantStore.getIssuanceStatus).toHaveBeenCalled();
   });
 
   test('login with 404 does not call toast error and sets invalidCreds', async () => {
