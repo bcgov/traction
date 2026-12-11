@@ -468,8 +468,32 @@ async def test_connections_event_handler_alias_mismatch(
     await connections_event_handler(profile, mock_event)
 
     profile.settings.get.assert_called_once_with("endorser.endorser_alias")
-    mock_deserialize.assert_called_once_with(mock_event.payload)
+    mock_deserialize.assert_not_called()
     profile.session.assert_not_called()  # Should exit early
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "endorser_alias, connection_alias",
+    [(TEST_ENDORSER_ALIAS, "another-connection"), (None, None), ("", "")],
+)
+async def test_connections_event_handler_ignores_unrelated_connections_v1(
+    mock_profile, endorser_alias, connection_alias
+):
+    """Unrelated plugin records need not match the core ConnRecord schema."""
+    profile, _ = mock_profile
+    profile.settings.get.return_value = endorser_alias
+    payload = {
+        "connection_id": TEST_CONN_ID,
+        "alias": connection_alias,
+        "connection_protocol": "connections/1.0",
+    }
+    event = Event("acapy::record::connections::request", payload.copy())
+
+    await connections_event_handler(profile, event)
+
+    assert event.payload == payload
+    profile.session.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -523,6 +547,7 @@ async def test_connections_event_handler_metadata_exists(
 
 
 @pytest.mark.asyncio
+@patch.object(ConnRecord, "metadata_get_all", new_callable=AsyncMock)
 @pytest.mark.parametrize(
     "state, expected_rfc23_state",
     [
@@ -532,6 +557,7 @@ async def test_connections_event_handler_metadata_exists(
     ],
 )
 async def test_connections_event_handler_leaves_payload_intact(
+    mock_metadata_get_all: AsyncMock,
     state: ConnRecord.State,
     expected_rfc23_state: str,
     mock_profile: tuple[MagicMock, AsyncMock],
@@ -539,10 +565,11 @@ async def test_connections_event_handler_leaves_payload_intact(
     """The event payload is also sent as the webhook, so the handler must not alter it."""
     profile, _ = mock_profile
     profile.settings.get.return_value = TEST_ENDORSER_ALIAS
+    mock_metadata_get_all.return_value = {"transaction-jobs": {"transaction_my_job": "TRANSACTION_AUTHOR"}}
 
     payload = ConnRecord(
         connection_id=TEST_CONN_ID,
-        alias="not-the-endorser",
+        alias=TEST_ENDORSER_ALIAS,
         state=state.rfc160,
         their_role=ConnRecord.Role.REQUESTER.rfc160,
     ).serialize()

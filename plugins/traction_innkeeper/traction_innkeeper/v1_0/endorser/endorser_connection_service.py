@@ -106,12 +106,15 @@ async def connections_event_handler(profile: Profile, event: Event):
     LOGGER.info("> connections_event_handler")
     LOGGER.debug(f"profile = {profile}")
     LOGGER.debug(f"event = {event}")
+    endorser_alias = profile.settings.get("endorser.endorser_alias")
+    if not endorser_alias or event.payload.get("alias") != endorser_alias:
+        return
+
     # deserialize strips dump-only fields (rfc23_state) from its input, and the
     # payload is the same dict that goes out as the webhook, so pass a copy
     record: ConnRecord = ConnRecord.deserialize(dict(event.payload))
     LOGGER.debug(f"record = {record}")
 
-    endorser_alias = profile.settings.get("endorser.endorser_alias")
     connection_id = record.connection_id
     if record.alias == endorser_alias:
         LOGGER.info("connection is with endorser...")
