@@ -38,7 +38,6 @@ export const useTokenStore = defineStore('token', () => {
       data: payload,
     })
       .then((res) => {
-        console.log(res);
         token.value = res.data.token;
         if (token.value) localStorage.setItem('token', token.value);
       })

@@ -183,7 +183,6 @@ const handleSubmit = async (isFormValid: boolean) => {
         false
       );
     }
-    console.log(token.value);
   } catch (err: any) {
     console.error(err);
     if (err.response?.status === 404 || err.response?.status === 409) {
@@ -197,8 +196,9 @@ const handleSubmit = async (isFormValid: boolean) => {
   // token is loaded, now go fetch the global data about the tenant
   if (token.value) {
     try {
+      // On its own first: it opens the tenant's wallet, so the parallel calls below find it open
+      await tenantStore.getSelf();
       const results = await Promise.allSettled([
-        tenantStore.getSelf(),
         tenantStore.getTenantConfig(),
         tenantStore.getIssuanceStatus(),
       ]);
