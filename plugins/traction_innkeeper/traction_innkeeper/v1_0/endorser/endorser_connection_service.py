@@ -110,7 +110,11 @@ async def connections_event_handler(profile: Profile, event: Event):
     # Only the endorser connection matters here. Check before deserializing: core's
     # ConnRecord rejects connections/1.0 records, which come from the connections plugin
     endorser_alias = profile.settings.get("endorser.endorser_alias")
-    if not endorser_alias or event.payload.get("alias") != endorser_alias:
+    if (
+        not endorser_alias
+        or event.payload.get("alias") != endorser_alias
+        or event.payload.get("connection_protocol") == "connections/1.0"
+    ):
         LOGGER.info("< connections_event_handler")
         return
 

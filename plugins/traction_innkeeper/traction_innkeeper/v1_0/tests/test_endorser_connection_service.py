@@ -472,7 +472,7 @@ async def test_connections_event_handler_alias_mismatch(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("endorser_alias", [TEST_ENDORSER_ALIAS, None])
-@pytest.mark.parametrize("alias", ["not-the-endorser", None])
+@pytest.mark.parametrize("alias", [TEST_ENDORSER_ALIAS, "not-the-endorser", None])
 async def test_connections_event_handler_ignores_connections_protocol(
     alias: str | None,
     endorser_alias: str | None,
