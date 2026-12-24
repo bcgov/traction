@@ -106,47 +106,57 @@ async def connections_event_handler(profile: Profile, event: Event):
     LOGGER.info("> connections_event_handler")
     LOGGER.debug(f"profile = {profile}")
     LOGGER.debug(f"event = {event}")
+
+    # Only the endorser connection matters here. Check before deserializing: core's
+    # ConnRecord rejects connections/1.0 records, which come from the connections plugin
+    endorser_alias = profile.settings.get("endorser.endorser_alias")
+    if (
+        not endorser_alias
+        or event.payload.get("alias") != endorser_alias
+        or event.payload.get("connection_protocol") == "connections/1.0"
+    ):
+        LOGGER.info("< connections_event_handler")
+        return
+
     # deserialize strips dump-only fields (rfc23_state) from its input, and the
     # payload is the same dict that goes out as the webhook, so pass a copy
     record: ConnRecord = ConnRecord.deserialize(dict(event.payload))
     LOGGER.debug(f"record = {record}")
 
-    endorser_alias = profile.settings.get("endorser.endorser_alias")
     connection_id = record.connection_id
-    if record.alias == endorser_alias:
-        LOGGER.info("connection is with endorser...")
-        # when record is first set to complete/active, we need to add metadata.
-        if record.state == ConnRecord.State.COMPLETED:
+    LOGGER.info("connection is with endorser...")
+    # when record is first set to complete/active, we need to add metadata.
+    if record.state == ConnRecord.State.COMPLETED:
+        async with profile.session() as session:
+            conn_metadata = await record.metadata_get_all(session)
+            LOGGER.debug(f"conn_metadata = {conn_metadata}")
+        has_endorser_metadata = False
+        if "transaction-jobs" in conn_metadata:
+            if "transaction_my_job" in conn_metadata["transaction-jobs"]:
+                has_endorser_metadata = True
+        LOGGER.info(f"has endorser metadata? {has_endorser_metadata}")
+
+        if not has_endorser_metadata:
+            # set connection id endorser role
+            transaction_mgr = TransactionManager(profile)
+            tx_job_to_send = await transaction_mgr.set_transaction_my_job(
+                record=record, transaction_my_job="TRANSACTION_AUTHOR"
+            )
+            LOGGER.debug(f"tx_job_to_send = {tx_job_to_send}")
+
             async with profile.session() as session:
-                conn_metadata = await record.metadata_get_all(session)
-                LOGGER.debug(f"conn_metadata = {conn_metadata}")
-            has_endorser_metadata = False
-            if "transaction-jobs" in conn_metadata:
-                if "transaction_my_job" in conn_metadata["transaction-jobs"]:
-                    has_endorser_metadata = True
-            LOGGER.info(f"has endorser metadata? {has_endorser_metadata}")
+                conn_rec = await ConnRecord.retrieve_by_id(session, connection_id)
+                jobs = await conn_rec.metadata_get(session, "transaction_jobs")
+                LOGGER.debug(f"jobs = {jobs}")
 
-            if not has_endorser_metadata:
-                # set connection id endorser role
-                transaction_mgr = TransactionManager(profile)
-                tx_job_to_send = await transaction_mgr.set_transaction_my_job(
-                    record=record, transaction_my_job="TRANSACTION_AUTHOR"
-                )
-                LOGGER.debug(f"tx_job_to_send = {tx_job_to_send}")
-
-                async with profile.session() as session:
-                    conn_rec = await ConnRecord.retrieve_by_id(session, connection_id)
-                    jobs = await conn_rec.metadata_get(session, "transaction_jobs")
-                    LOGGER.debug(f"jobs = {jobs}")
-
-                    # set endorser metadata on connection...
-                    endorser_public_did = profile.settings.get("endorser.endorser_public_did")
-                    value = {
-                        "endorser_did": endorser_public_did,
-                        "endorser_name": endorser_alias,
-                    }
-                    await conn_rec.metadata_set(session, key="endorser_info", value=value)
-                    endorser_info = await conn_rec.metadata_get(session, "endorser_info")
-                    LOGGER.info(f"added endorser metadata = {endorser_info}")
+                # set endorser metadata on connection...
+                endorser_public_did = profile.settings.get("endorser.endorser_public_did")
+                value = {
+                    "endorser_did": endorser_public_did,
+                    "endorser_name": endorser_alias,
+                }
+                await conn_rec.metadata_set(session, key="endorser_info", value=value)
+                endorser_info = await conn_rec.metadata_get(session, "endorser_info")
+                LOGGER.info(f"added endorser metadata = {endorser_info}")
 
     LOGGER.info("< connections_event_handler")

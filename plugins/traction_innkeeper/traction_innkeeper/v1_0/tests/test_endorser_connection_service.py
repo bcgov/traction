@@ -7,6 +7,7 @@ from acapy_agent.core.event_bus import Event, EventBus
 from acapy_agent.config.injector import Injector
 from acapy_agent.connections.models.conn_record import ConnRecord
 from acapy_agent.wallet.models.wallet_record import WalletRecord
+from connections.v1_0.models.conn_record import ConnectionsRecord
 
 
 from traction_innkeeper.v1_0.innkeeper.models import TenantRecord
@@ -457,19 +458,42 @@ async def test_connections_event_handler_alias_mismatch(
     mock_deserialize: MagicMock,
     mock_profile: tuple[MagicMock, AsyncMock],
     mock_event: MagicMock,
-    mock_conn_record: AsyncMock,
 ):
     """Test event handler when the connection alias doesn't match."""
     profile, _ = mock_profile
     profile.settings.get.return_value = "DifferentAlias"  # Endorser alias setting
-    mock_deserialize.return_value = mock_conn_record
-    mock_conn_record.alias = TEST_ENDORSER_ALIAS  # Record has different alias
 
     await connections_event_handler(profile, mock_event)
 
     profile.settings.get.assert_called_once_with("endorser.endorser_alias")
-    mock_deserialize.assert_called_once_with(mock_event.payload)
+    mock_deserialize.assert_not_called()
     profile.session.assert_not_called()  # Should exit early
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endorser_alias", [TEST_ENDORSER_ALIAS, None])
+@pytest.mark.parametrize("alias", [TEST_ENDORSER_ALIAS, "not-the-endorser", None])
+async def test_connections_event_handler_ignores_connections_protocol(
+    alias: str | None,
+    endorser_alias: str | None,
+    mock_profile: tuple[MagicMock, AsyncMock],
+):
+    """connections/1.0 records fail core ConnRecord validation, so they must not be loaded."""
+    profile, _ = mock_profile
+    profile.settings.get.return_value = endorser_alias
+
+    payload = ConnectionsRecord(
+        connection_id=TEST_CONN_ID,
+        alias=alias,
+        state=ConnRecord.State.COMPLETED.rfc160,
+        connection_protocol="connections/1.0",
+    ).serialize()
+    assert payload["connection_protocol"] == "connections/1.0"
+    event = Event("acapy::record::connections::completed", payload)
+
+    await connections_event_handler(profile, event)
+
+    profile.session.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -531,6 +555,11 @@ async def test_connections_event_handler_metadata_exists(
         (ConnRecord.State.COMPLETED, "completed"),
     ],
 )
+@patch.object(
+    test_module.ConnRecord,
+    "metadata_get_all",
+    AsyncMock(return_value={"transaction-jobs": {"transaction_my_job": "TRANSACTION_AUTHOR"}}),
+)
 async def test_connections_event_handler_leaves_payload_intact(
     state: ConnRecord.State,
     expected_rfc23_state: str,
@@ -542,7 +571,7 @@ async def test_connections_event_handler_leaves_payload_intact(
 
     payload = ConnRecord(
         connection_id=TEST_CONN_ID,
-        alias="not-the-endorser",
+        alias=TEST_ENDORSER_ALIAS,
         state=state.rfc160,
         their_role=ConnRecord.Role.REQUESTER.rfc160,
     ).serialize()
