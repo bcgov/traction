@@ -67,6 +67,22 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
+  # Maintain dependencies for the end-to-end tests
+  - package-ecosystem: "npm"
+    directory: "/test/e2e"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "Canada/Pacific"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      e2e-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
   # Maintain dependencies for dev Container
   - package-ecosystem: "devcontainers"
     directory: "/plugins"

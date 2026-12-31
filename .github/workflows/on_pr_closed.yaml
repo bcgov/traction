@@ -9,6 +9,7 @@ on:
       - "charts/traction/**"
       - "charts/tenant-ui/**"
       - "deploy/traction/**"
+      - "test/e2e/**"
     types:
       - closed
 
