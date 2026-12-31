@@ -11,8 +11,9 @@ export class DataTable {
     return this.page.getByRole('row').filter({ hasText: text });
   }
 
+  // Icon-only button: its accessible name is the icon glyph, so find it by title
   async refresh(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Refresh Table' }).click();
+    await this.page.getByTitle('Refresh Table').click();
   }
 
   /**

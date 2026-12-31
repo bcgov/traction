@@ -27,8 +27,11 @@ export class TractionApi {
     request: APIRequestContext,
     baseUrl: string
   ): Promise<TractionApi> {
+    // Without this header the Tenant UI answers /config with its index page
     const config = await json<{ frontend: { tenantProxyPath: string } }>(
-      await request.get(`${baseUrl}/config`),
+      await request.get(`${baseUrl}/config`, {
+        headers: { Accept: 'application/json' },
+      }),
       'Reading the Tenant UI config'
     );
     return new TractionApi(
