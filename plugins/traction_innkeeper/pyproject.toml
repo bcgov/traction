@@ -24,7 +24,7 @@ multitenant-provider = {git = "https://github.com/openwallet-foundation/acapy-pl
 connections = {git = "https://github.com/openwallet-foundation/acapy-plugins", rev = "1.7.0.1", subdirectory = "connections"}
 
 [tool.poetry.group.dev.dependencies]
-ruff = ">=0.17.6,<0.18.0"
+ruff = ">=0.17.8,<0.18.0"
 pytest = "^9.2.0"
 pytest-cov = "^7.1.0"
 pytest-mock = "^3.17.0"
