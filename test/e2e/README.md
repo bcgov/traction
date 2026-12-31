@@ -72,8 +72,13 @@ gh run download <run-id> -n playwright-report -D playwright-report
 npx playwright show-report playwright-report
 ```
 
-The innkeeper values come from the `PR_INNKEEPER_TENANT_ID` and
-`PR_INNKEEPER_WALLET_KEY` repository secrets.
+The innkeeper values are read from the `PR_INNKEEPER_TENANT_ID` and
+`PR_INNKEEPER_WALLET_KEY` repository secrets. While those are not set, the job
+skips the innkeeper test and leaves the two tenants of each run in the pull
+request environment, which is removed when the pull request closes.
+
+A failed test is retried once; one that passes on the retry is reported as
+flaky and does not fail the job.
 
 Traces record what was typed and every request, so a report holds the
 innkeeper key and the wallet keys of the test tenants. That is acceptable for

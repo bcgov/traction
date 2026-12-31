@@ -23,7 +23,7 @@ export class DataTable {
   async expectRowToShow(
     rowText: string,
     cellText: string,
-    timeout = 60_000
+    timeout = 30_000
   ): Promise<void> {
     const cell = this.row(rowText).getByText(cellText, { exact: true });
     await expect(async () => {
