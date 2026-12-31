@@ -94,6 +94,8 @@ Note that Tenant Proxy and Traction DB are started via docker compose when start
 ### Repository workflow
 Currently authorized users can create a branch and run a pull request to merge in changes. Unauthorized can always create a fork.
 
+Pull requests from a branch in this repository are deployed to their own environment, and the [end-to-end smoke tests](./test/e2e/README.md) then run against it.
+
 #### Rebasing of a branch
 ```bash
 git fetch --all
