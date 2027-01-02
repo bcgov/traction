@@ -7,5 +7,5 @@ metadata:
     {{- include "tenant-ui.labels" . | nindent 4 }}
 data:
   reservation.json: |-
-    {{- .Values.ui.oidc.reservationForm | nospace | nindent 4 }}
+    {{- .Values.ui.oidc.reservationForm | trim | nindent 4 }}
 {{- end -}}
